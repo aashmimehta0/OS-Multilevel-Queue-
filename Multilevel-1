@@ -1,0 +1,153 @@
+
+#include <stdio.h>
+#define MAX 100
+struct Patient
+{
+    int pid;
+    int AT;
+    int BT;
+    int level;    
+    int priority;  
+    int ST, CT, TAT, WT, RT;
+    int done;
+};
+int pickNext(struct Patient p[], int n, int time)
+{
+    int lvl, i, best;
+    for (lvl = 1; lvl <= 3; lvl++)
+    {
+        best = -1;
+        for (i = 0; i < n; i++)
+        {
+            if (p[i].done || p[i].AT > time || p[i].level != lvl)
+                continue;
+            if (best == -1)
+            {
+                best = i;
+                continue;
+            }
+            if (lvl >= 2)
+            {
+                if (p[i].AT < p[best].AT)
+                    best = i;
+            }
+            else
+            {
+                if (p[i].priority < p[best].priority || (p[i].priority == p[best].priority && p[i].AT < p[best].AT))
+                    best = i;
+            }
+        }
+        if (best != -1)
+            return best;
+    }
+    return -1;
+}
+int main()
+{
+    int n, i;
+    int time = 0, completed = 0, k = 0, t;
+    int order[MAX];
+    struct Patient p[MAX];
+    double sumWT = 0, sumTAT = 0, sumRT = 0;
+    double lvWT[4] = {0, 0, 0, 0};
+    int lvCnt[4] = {0, 0, 0, 0};
+    printf(" HOSPITAL MANAGEMENT SYSTEM - MULTI LEVEL QUEUE \n");
+    printf("Level 1 : Priority queue\n");
+    printf("Level 2 : FIFO queue\n");
+    printf("Level 3 : FIFO queue\n\n");
+    printf("Enter number of patients: ");
+    scanf("%d", &n);
+    for (i = 0; i < n; i++)
+    {
+        p[i].pid = i + 1;
+        printf("\nPatient P%d\n", p[i].pid);
+        printf("Arrival Time: ");
+        scanf("%d", &p[i].AT);
+        printf("Burst Time: ");
+        scanf("%d", &p[i].BT);
+        do
+        {
+            printf("Level 1, 2 or 3: ");
+            scanf("%d", &p[i].level);
+        } while (p[i].level < 1 || p[i].level > 3);
+ 
+        if (p[i].level != 1)
+        {
+            p[i].priority = 0;
+        }
+        else
+        {
+            printf("Priority: ");
+            scanf("%d", &p[i].priority);
+        }
+        p[i].done = 0;
+    }
+    while (completed < n)
+    {
+        int cur = pickNext(p, n, time);
+        if (cur == -1)
+        {
+            time++;
+            continue;
+        }
+        p[cur].ST  = time;
+        p[cur].CT  = time + p[cur].BT;
+        p[cur].TAT = p[cur].CT - p[cur].AT;
+        p[cur].WT  = p[cur].TAT - p[cur].BT;
+        p[cur].RT  = p[cur].ST - p[cur].AT;
+        p[cur].done = 1;
+        time = p[cur].CT;
+        order[k++] = cur;
+        completed++;
+    }
+    printf("\n\n MULTI LEVEL QUEUE SCHEDULING TABLE  \n");
+    printf("%-6s%-7s%-6s%-6s%-6s%-6s%-6s%-6s%-6s%-6s\n", "PID", "Level", "AT", "BT", "P", "ST", "CT", "TAT", "WT", "RT");
+    for (i = 0; i < n; i++)
+    {
+        printf("P%-5dL%-6d%-6d%-6d%-6d%-6d%-6d%-6d%-6d%-6d\n",
+               p[i].pid, p[i].level,
+               p[i].AT, p[i].BT, p[i].priority,
+               p[i].ST, p[i].CT, p[i].TAT, p[i].WT, p[i].RT);
+        sumWT  += p[i].WT;
+        sumTAT += p[i].TAT;
+        sumRT  += p[i].RT;
+        lvWT[p[i].level] += p[i].WT;
+        lvCnt[p[i].level]++;
+    }
+    printf("\nTreatment order: ");
+    for (i = 0; i < k; i++)
+        printf("P%d%s", p[order[i]].pid, i < k - 1 ? " -> " : "\n");
+    printf("\nGantt Chart:\n|");
+    t = 0;
+    for (i = 0; i < k; i++)
+    {
+        int c = order[i];
+        if (p[c].ST > t) printf(" idle |");
+        printf(" P%d |", p[c].pid);
+        t = p[c].CT;
+    }
+    printf("\n0");
+    t = 0;
+    for (i = 0; i < k; i++)
+    {
+        int c = order[i];
+        if (p[c].ST > t) printf("\t%d", p[c].ST);
+        printf("\t%d", p[c].CT);
+        t = p[c].CT;
+    }
+    printf("\n");
+    printf("\nAverage Waiting Time    = %.2f\n", sumWT / n);
+    printf("Average Turnaround Time = %.2f\n", sumTAT / n);
+    printf("Average Response Time   = %.2f\n", sumRT / n);
+    printf("\nLevel wise Average Waiting Time:\n");
+    for (i = 1; i <= 3; i++)
+    {
+        if (lvCnt[i] > 0)
+            printf("Level %d = %.2f\n", i, lvWT[i] / lvCnt[i]);
+        else
+            printf("Level %d = no patients\n", i);
+    }
+    return 0;
+}
+ 
+
